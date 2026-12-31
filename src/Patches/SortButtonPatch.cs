@@ -3,7 +3,7 @@ using AdvancedStashSorting.UI;
 using EFT.InventoryLogic;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -37,7 +37,7 @@ public class SortButtonPatch : ModulePatch
     }
 }
 
-public class SortButtonRightClick : MonoBehaviour, IPointerClickHandler
+public class SortButtonRightClick(System.IntPtr pointer) : MonoBehaviour(pointer), IPointerClickHandler
 {
     private RectTransform _buttonRect;
 

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using EFT.UI;
+using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -23,14 +25,14 @@ public sealed class ReorderableListOptions<T>
     public Func<T, bool> HasDirection { get; set; }
 }
 
-public class ReorderableList : MonoBehaviour
+public class ReorderableList(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     private readonly List<ReorderRow> _rows = [];
     private RectTransform _content;
     private bool _dragActive;
     private ReorderRow _draggedRow;
     private PointerEventData _dragPointer;
-    private readonly Vector3[] _viewportCorners = new Vector3[4];
+    private readonly Il2CppStructArray<Vector3> _viewportCorners = new(4);
     private ScrollRect _scroll;
 
     private float _dragOriginContentX;
@@ -107,7 +109,7 @@ public class ReorderableList : MonoBehaviour
         if (options.GetDirection == null != (options.OnToggleDirection == null))
             throw new ArgumentException("Direction getter and toggle action must be provided together.");
 
-        GameObject contentGo = new GameObject("ReorderableContent", typeof(RectTransform), typeof(VerticalLayoutGroup));
+        GameObject contentGo = new GameObject("ReorderableContent", Il2CppType.Of<RectTransform>(), Il2CppType.Of<VerticalLayoutGroup>());
         contentGo.transform.SetParent(parent, false);
         RectTransform contentRect = contentGo.GetComponent<RectTransform>();
         VerticalLayoutGroup contentLayout = contentGo.GetComponent<VerticalLayoutGroup>();
@@ -145,7 +147,7 @@ public class ReorderableList : MonoBehaviour
 
     private ReorderRow AddRow<T>(T item, ReorderableListOptions<T> options)
     {
-        GameObject go = new GameObject("Row", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+        GameObject go = new GameObject("Row", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<LayoutElement>());
         go.transform.SetParent(_content, false);
         RectTransform rowRect = go.GetComponent<RectTransform>();
 
@@ -166,7 +168,7 @@ public class ReorderableList : MonoBehaviour
         ReorderRow row = go.AddComponent<ReorderRow>();
         _rows.Add(row);
 
-        GameObject textGo = new GameObject("T", typeof(RectTransform));
+        GameObject textGo = new GameObject("T", Il2CppType.Of<RectTransform>());
         textGo.transform.SetParent(rowContent, false);
         TextMeshProUGUI text = textGo.AddComponent<TextMeshProUGUI>();
         UiLayout.SetDefaultFont(text);
@@ -202,8 +204,8 @@ public class ReorderableList : MonoBehaviour
         float thickness = _pixelGrid.Snap(SortTheme.HandleBarHeight);
         float gap = _pixelGrid.Snap(SortTheme.HandleBarSpacing);
 
-        GameObject go = new GameObject("Dir", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup),
-            typeof(LayoutElement));
+        GameObject go = new GameObject("Dir", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<VerticalLayoutGroup>(),
+            Il2CppType.Of<LayoutElement>());
         go.transform.SetParent(parent, false);
         Image bg = go.GetComponent<Image>();
         bg.color = SortTheme.Transparent;
@@ -232,7 +234,7 @@ public class ReorderableList : MonoBehaviour
 
     private void AddSubmenuButton(Transform parent, ReorderRow row, Action<ReorderRow> onClick)
     {
-        GameObject container = new GameObject("SubmenuButtonContainer", typeof(RectTransform), typeof(LayoutElement));
+        GameObject container = new GameObject("SubmenuButtonContainer", Il2CppType.Of<RectTransform>(), Il2CppType.Of<LayoutElement>());
         container.transform.SetParent(parent, false);
 
         LayoutElement layoutElement = container.GetComponent<LayoutElement>();
@@ -246,7 +248,7 @@ public class ReorderableList : MonoBehaviour
 
         if (onClick != null)
         {
-            GameObject hitArea = new GameObject("SubmenuButtonHitArea", typeof(RectTransform), typeof(Image), typeof(Button));
+            GameObject hitArea = new GameObject("SubmenuButtonHitArea", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<Button>());
             hitArea.transform.SetParent(container.transform, false);
             RectTransform hitRect = hitArea.GetComponent<RectTransform>();
             hitRect.anchorMin = new Vector2(1f, 0f);
@@ -286,7 +288,7 @@ public class ReorderableList : MonoBehaviour
         LayoutElement[] bars = new LayoutElement[3];
         for (int i = 0; i < 3; i++)
         {
-            GameObject bar = new GameObject("Bar", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            GameObject bar = new GameObject("Bar", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<LayoutElement>());
             bar.transform.SetParent(parent, false);
             Image img = bar.GetComponent<Image>();
             img.color = SortTheme.HandleColor;
@@ -457,8 +459,8 @@ public class ReorderableList : MonoBehaviour
 
     private GameObject CreatePlaceholder()
     {
-        GameObject placeholder = new GameObject("Placeholder", typeof(RectTransform), typeof(Image), typeof(LayoutElement),
-            typeof(Outline));
+        GameObject placeholder = new GameObject("Placeholder", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<LayoutElement>(),
+            Il2CppType.Of<Outline>());
 
         Image image = placeholder.GetComponent<Image>();
         image.color = SortTheme.PlaceholderFill;
@@ -499,7 +501,7 @@ public class ReorderableList : MonoBehaviour
     }
 }
 
-public class ReorderRow : MonoBehaviour, IPointerDownHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler,
+public class ReorderRow(System.IntPtr pointer) : MonoBehaviour(pointer), IPointerDownHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler,
     IEndDragHandler
 {
     private Image _bg;
@@ -513,7 +515,7 @@ public class ReorderRow : MonoBehaviour, IPointerDownHandler, IPointerClickHandl
 
     public bool Dragged { get; private set; }
 
-    public RectTransform RectTransform => (RectTransform)transform;
+    public RectTransform RectTransform => _bg.rectTransform;
 
     public void OnBeginDrag(PointerEventData eventData)
     {
@@ -594,27 +596,43 @@ public class ReorderRow : MonoBehaviour, IPointerDownHandler, IPointerClickHandl
     }
 }
 
-public class ChevronGraphic : MaskableGraphic
+public class ChevronGraphic(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
-    private bool _pointsLeft;
+    private RectTransform _rect;
+    private RectTransform _top;
+    private RectTransform _bottom;
     private float _thickness;
     private RectTransform _parentRect;
     private Transform _referenceTransform;
     private Canvas _referenceCanvas;
     private Canvas _rootCanvas;
 
-    public static ChevronGraphic Create(Transform parent)
+    private static ChevronGraphic CreateIcon(Transform parent, string name)
     {
-        GameObject arrow = new GameObject("SubmenuButton", typeof(RectTransform), typeof(ChevronGraphic));
+        GameObject arrow = new GameObject(name, Il2CppType.Of<RectTransform>(), Il2CppType.Of<ChevronGraphic>());
         RectTransform rect = arrow.GetComponent<RectTransform>();
         rect.SetParent(parent, false);
-        rect.anchorMin = new Vector2(0.5f, 0.5f);
-        rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
         rect.anchoredPosition = Vector2.zero;
 
         ChevronGraphic graphic = arrow.GetComponent<ChevronGraphic>();
-        graphic._parentRect = parent as RectTransform;
+        graphic._rect = rect;
+        graphic._top = UiLayout.CreateStroke(rect, SortTheme.HandleColor);
+        graphic._bottom = UiLayout.CreateStroke(rect, SortTheme.HandleColor);
+        return graphic;
+    }
+
+    public static void CreateFixed(Transform parent, float size, float thickness, bool left)
+    {
+        ChevronGraphic graphic = CreateIcon(parent, "Chevron");
+        graphic.SetSize(size, thickness);
+        graphic.SetOpen(left);
+    }
+
+    public static ChevronGraphic Create(Transform parent)
+    {
+        ChevronGraphic graphic = CreateIcon(parent, "SubmenuButton");
+        graphic._parentRect = parent.GetComponent<RectTransform>();
         Canvas sourceCanvas = parent.GetComponentInParent<Canvas>();
         graphic._rootCanvas = sourceCanvas != null ? sourceCanvas.rootCanvas : null;
         RectTransform contextArea = ItemUiContext.Instance != null ? ItemUiContext.Instance.ContextMenuArea : null;
@@ -623,7 +641,6 @@ public class ChevronGraphic : MaskableGraphic
             : parent;
         Canvas referenceCanvas = graphic._referenceTransform.GetComponentInParent<Canvas>();
         graphic._referenceCanvas = referenceCanvas != null ? referenceCanvas.rootCanvas : null;
-        graphic.Init(SortTheme.ToggleCheckThickness, SortTheme.HandleColor);
         graphic.UpdateLayout();
         return graphic;
     }
@@ -639,13 +656,10 @@ public class ChevronGraphic : MaskableGraphic
 
         PhysicalPixelGrid pixelGrid = new(_referenceCanvas != null ? _referenceCanvas.scaleFactor : 1f);
         float size = pixelGrid.Snap(SortTheme.HandleWidth);
-        Vector2 dimensions = new(size, size);
-
-        if (rectTransform.sizeDelta != dimensions) rectTransform.sizeDelta = dimensions;
-
         float thickness = pixelGrid.Snap(SortTheme.ToggleCheckThickness);
 
-        if (!Mathf.Approximately(_thickness, thickness)) Init(thickness, color);
+        if (!Mathf.Approximately(_rect.sizeDelta.x, size) || !Mathf.Approximately(_thickness, thickness))
+            SetSize(size, thickness);
 
         Vector3 parentScale = _parentRect.lossyScale;
         Vector3 referenceScale = _referenceTransform.lossyScale;
@@ -654,7 +668,7 @@ public class ChevronGraphic : MaskableGraphic
 
         Vector3 scale = new(Mathf.Abs(referenceScale.x / parentScale.x), Mathf.Abs(referenceScale.y / parentScale.y), 1f);
 
-        if (rectTransform.localScale != scale) rectTransform.localScale = scale;
+        if (_rect.localScale != scale) _rect.localScale = scale;
 
         Camera camera = _rootCanvas != null && _rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
             ? _rootCanvas.worldCamera
@@ -666,93 +680,26 @@ public class ChevronGraphic : MaskableGraphic
         {
             Vector2 position = localCenter - _parentRect.rect.center;
 
-            if (rectTransform.anchoredPosition != position) rectTransform.anchoredPosition = position;
+            if (_rect.anchoredPosition != position) _rect.anchoredPosition = position;
         }
     }
 
-    public void Init(float thickness, Color chevronColor)
+    private void SetSize(float size, float thickness)
     {
         _thickness = thickness;
-        color = chevronColor;
-        raycastTarget = false;
-        SetVerticesDirty();
+        _rect.sizeDelta = new Vector2(size, size);
+        Vector2 point = new Vector2(size * 0.125f, 0f);
+        UiLayout.SetStroke(_top, new Vector2(-point.x, size * 0.25f), point, thickness);
+        UiLayout.SetStroke(_bottom, new Vector2(-point.x, -size * 0.25f), point, thickness);
     }
 
     public void SetOpen(bool value)
     {
-        if (_pointsLeft == value) return;
-
-        _pointsLeft = value;
-        SetVerticesDirty();
-    }
-
-    protected override void OnPopulateMesh(VertexHelper vertexHelper)
-    {
-        vertexHelper.Clear();
-
-        Rect rect = rectTransform.rect;
-        float availableSize = Mathf.Min(rect.width, rect.height);
-
-        float size = availableSize * 0.50f;
-        Vector2 center = rect.center;
-        float backX = center.x - size * 0.25f;
-        float pointX = center.x + size * 0.25f;
-        Vector2 top = new Vector2(backX, center.y + size * 0.5f);
-        Vector2 middle = new Vector2(pointX, center.y);
-        Vector2 bottom = new Vector2(backX, center.y - size * 0.5f);
-        Color32 vertexColor = color;
-
-        AddButton(vertexHelper, top, middle, bottom, _thickness, vertexColor);
-
-        if (!_pointsLeft) return;
-
-        UIVertex vertex = UIVertex.simpleVert;
-
-        for (int i = 0; i < vertexHelper.currentVertCount; i++)
-        {
-            vertexHelper.PopulateUIVertex(ref vertex, i);
-            vertex.position = new Vector3(2f * center.x - vertex.position.x, 2f * center.y - vertex.position.y, 0f);
-            vertexHelper.SetUIVertex(vertex, i);
-        }
-    }
-
-    private static void AddButton(VertexHelper vertexHelper, Vector2 top, Vector2 middle, Vector2 bottom,
-        float thickness, Color32 color)
-    {
-        float halfThickness = thickness * 0.5f;
-        Vector2 topDirection = (middle - top).normalized;
-        Vector2 bottomDirection = (bottom - middle).normalized;
-        Vector2 topNormal = new Vector2(-topDirection.y, topDirection.x) * halfThickness;
-        Vector2 bottomNormal = new Vector2(-bottomDirection.y, bottomDirection.x) * halfThickness;
-        Vector2 miterDirection = (topNormal + bottomNormal).normalized;
-        float miterScale = halfThickness / Mathf.Max(0.001f, Vector2.Dot(miterDirection, topNormal.normalized));
-        Vector2 miter = miterDirection * miterScale;
-
-        int vertexIndex = vertexHelper.currentVertCount;
-        UIVertex vertex = UIVertex.simpleVert;
-        vertex.color = color;
-
-        vertex.position = top + topNormal;
-        vertexHelper.AddVert(vertex);
-        vertex.position = top - topNormal;
-        vertexHelper.AddVert(vertex);
-        vertex.position = middle + miter;
-        vertexHelper.AddVert(vertex);
-        vertex.position = middle - miter;
-        vertexHelper.AddVert(vertex);
-        vertex.position = bottom + bottomNormal;
-        vertexHelper.AddVert(vertex);
-        vertex.position = bottom - bottomNormal;
-        vertexHelper.AddVert(vertex);
-
-        vertexHelper.AddTriangle(vertexIndex, vertexIndex + 1, vertexIndex + 3);
-        vertexHelper.AddTriangle(vertexIndex, vertexIndex + 3, vertexIndex + 2);
-        vertexHelper.AddTriangle(vertexIndex + 2, vertexIndex + 3, vertexIndex + 5);
-        vertexHelper.AddTriangle(vertexIndex + 2, vertexIndex + 5, vertexIndex + 4);
+        _rect.localRotation = Quaternion.Euler(0f, 0f, value ? 180f : 0f);
     }
 }
 
-public class DirectionToggle : MonoBehaviour, IPointerDownHandler, IPointerClickHandler
+public class DirectionToggle(System.IntPtr pointer) : MonoBehaviour(pointer), IPointerDownHandler, IPointerClickHandler
 {
     private Action _onClick;
     private ReorderRow _row;

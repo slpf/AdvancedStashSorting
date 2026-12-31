@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Diz.LanguageExtensions;
+using SPTushonka.Reflection.Il2Cpp;
 using EFT.InventoryLogic;
 #if DEBUG
 using System.Diagnostics;
@@ -29,6 +30,7 @@ public static class StashItemSorter
         List<Item> items = GetSortableItems(grid);
         List<ContainerRemoveResult> removeResults = new List<ContainerRemoveResult>(items.Count);
         List<GridAddResult> addResults = new List<GridAddResult>(items.Count);
+        bool restored;
 
         try
         {
@@ -37,11 +39,7 @@ public static class StashItemSorter
                 Item item = items[i];
                 OperationResult<ContainerRemoveResult> removeResult = item.Parent.Remove(item, false);
 
-                if (removeResult.Failed)
-                {
-                    RollBackRemoveResults(removeResults);
-                    return removeResult.Error;
-                }
+                if (removeResult.Failed) return removeResult.Error;
 
                 removeResults.Add(removeResult.Value);
             }
@@ -64,8 +62,6 @@ public static class StashItemSorter
 #endif
             if (searchResult.Plan == null)
             {
-                RollBackRemoveResults(removeResults);
-
                 if (searchResult.Status == OrderedLayoutStatus.NoFit)
                     return new InsufficientSortSpaceError();
 
@@ -77,27 +73,20 @@ public static class StashItemSorter
                 OrderedPlannedPlacement placement = searchResult.Plan.Placements[i];
                 OperationResult<GridAddResult> addResult = grid.Add(placement.Item, placement.Location, false);
 
-                if (addResult.Failed)
-                {
-                    RollBackAddResults(addResults);
-                    RollBackRemoveResults(removeResults);
-                    return addResult.Error;
-                }
+                if (addResult.Failed) return addResult.Error;
 
                 addResults.Add(addResult.Value);
             }
-
-            RollBackAddResults(addResults);
-            RollBackRemoveResults(removeResults);
-
-            return new ApplySortItemsPositionResult(sortedItem, removeResults, addResults, controller);
         }
-        catch
+        finally
         {
-            RollBackAddResults(addResults);
-            RollBackRemoveResults(removeResults);
-            throw;
+            restored = TryRollBack(addResults, static result => result.RollBack());
+            restored &= TryRollBack(removeResults, static result => result.RollBack());
         }
+
+        if (!restored) return new AutomaticSortFailedError(sortedItem);
+
+        return new ApplySortItemsPositionResult(sortedItem, removeResults.ToIl2CppList(), addResults.ToIl2CppList(), controller);
     }
 
     private static List<Item> GetSortableItems(Grid grid)
@@ -203,14 +192,23 @@ public static class StashItemSorter
     }
 #endif
 
-    private static void RollBackAddResults(List<GridAddResult> results)
+    internal static bool TryRollBack<T>(List<T> results, Action<T> rollBack)
     {
-        for (int i = results.Count - 1; i >= 0; i--) results[i].RollBack();
-    }
+        bool restored = true;
+        for (int i = results.Count - 1; i >= 0; i--)
+        {
+            try
+            {
+                rollBack(results[i]);
+            }
+            catch (Exception exception)
+            {
+                restored = false;
+                Plugin.LogSource?.LogError($"Failed to roll back {typeof(T).Name} at index {i}: {exception}");
+            }
+        }
 
-    private static void RollBackRemoveResults(List<ContainerRemoveResult> results)
-    {
-        for (int i = results.Count - 1; i >= 0; i--) results[i].RollBack();
+        return restored;
     }
 
     private sealed class ConfiguredSortPlan(List<Item> items, List<int> primaryBatchStarts)

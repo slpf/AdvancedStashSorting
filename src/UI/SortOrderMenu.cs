@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using AdvancedStashSorting.Sorting;
 using EFT;
 using EFT.UI;
+using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -139,7 +141,7 @@ public static class SortOrderMenu
         _hostParent = hostParent;
         _pixelGrid = new PhysicalPixelGrid(canvasScale);
 
-        _host = new GameObject("SortOrderMenuHost", typeof(RectTransform), typeof(LayoutElement));
+        _host = new GameObject("SortOrderMenuHost", Il2CppType.Of<RectTransform>(), Il2CppType.Of<LayoutElement>());
         _hostRect = _host.GetComponent<RectTransform>();
         _hostRect.SetParent(hostParent, false);
         _hostRect.anchorMin = Vector2.zero;
@@ -150,7 +152,7 @@ public static class SortOrderMenu
         _host.AddComponent<SortMenuCanvasMonitor>().Initialize(sourceCanvas.rootCanvas);
 
 #if DEBUG
-        RectTransform sourceRect = sourceCanvas.transform as RectTransform;
+        RectTransform sourceRect = sourceCanvas.GetComponent<RectTransform>();
         Vector2 sourceSize = sourceRect != null ? sourceRect.rect.size : Vector2.zero;
         Plugin.LogSource?.LogInfo(
             $"Sort menu UI built in {hostParent.name} on {sourceCanvas.name}: root={sourceCanvas.rootCanvas.name}, overrideSorting={sourceCanvas.overrideSorting}, order={sourceCanvas.sortingOrder}, canvasSize={sourceSize.x:0.#}x{sourceSize.y:0.#}, resolution={Screen.width}x{Screen.height}, canvasScale={canvasScale:0.###}");
@@ -158,8 +160,8 @@ public static class SortOrderMenu
 
         Transform parent = _host.transform;
 
-        _backdrop = new GameObject("SortOrderMenuBackdrop", typeof(RectTransform), typeof(Image),
-            typeof(SortMenuBackdropInput));
+        _backdrop = new GameObject("SortOrderMenuBackdrop", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(),
+            Il2CppType.Of<SortMenuBackdropInput>());
         RectTransform backdropRect = _backdrop.GetComponent<RectTransform>();
         backdropRect.SetParent(parent, false);
         backdropRect.anchorMin = Vector2.zero;
@@ -170,14 +172,14 @@ public static class SortOrderMenu
         backdropImage.color = SortTheme.Transparent;
         backdropImage.raycastTarget = true;
 
-        _overlay = new GameObject("SortOrderMenuOverlay", typeof(RectTransform));
+        _overlay = new GameObject("SortOrderMenuOverlay", Il2CppType.Of<RectTransform>());
         RectTransform overlayRect = _overlay.GetComponent<RectTransform>();
         overlayRect.SetParent(parent, false);
         overlayRect.anchorMin = Vector2.zero;
         overlayRect.anchorMax = Vector2.one;
         overlayRect.offsetMin = Vector2.zero;
         overlayRect.offsetMax = Vector2.zero;
-        _root = new GameObject("SortOrderMenu", typeof(RectTransform), typeof(Image), typeof(Outline));
+        _root = new GameObject("SortOrderMenu", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<Outline>());
         _rootRect = _root.GetComponent<RectTransform>();
         _rootRect.SetParent(parent, false);
         _rootRect.anchorMin = new Vector2(0.5f, 0.5f);
@@ -394,7 +396,7 @@ public static class SortOrderMenu
         _subMenuParentRow = row;
         _subMenuParentRow.SetSubmenuOpen(true);
 
-        _subRoot = new GameObject("SortOrderSubMenu", typeof(RectTransform), typeof(Image), typeof(Outline));
+        _subRoot = new GameObject("SortOrderSubMenu", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<Outline>());
         _subRootRect = _subRoot.GetComponent<RectTransform>();
         _subRootRect.SetParent(_root.transform.parent, false);
         _subRootRect.anchorMin = new Vector2(0.5f, 0.5f);
@@ -442,7 +444,7 @@ public static class SortOrderMenu
     private static void ShowScrollableSubMenu(RectTransform rowRect, bool anchorToBottom)
     {
         Canvas rootCanvas = _sourceCanvas != null ? _sourceCanvas.rootCanvas : null;
-        RectTransform canvasRect = rootCanvas != null ? rootCanvas.transform as RectTransform : null;
+        RectTransform canvasRect = rootCanvas != null ? rootCanvas.GetComponent<RectTransform>() : null;
 
         if (canvasRect == null || _hostRect == null)
         {
@@ -450,7 +452,7 @@ public static class SortOrderMenu
             return;
         }
 
-        Vector3[] corners = new Vector3[4];
+        Il2CppStructArray<Vector3> corners = new(4);
         canvasRect.GetWorldCorners(corners);
         Vector2 minimum = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
         Vector2 maximum = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
@@ -481,7 +483,7 @@ public static class SortOrderMenu
         _subRootRect.pivot = new Vector2(0f, 1f);
         _subRootRect.sizeDelta = new Vector2(width, height);
 
-        GameObject viewportObject = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
+        GameObject viewportObject = new GameObject("Viewport", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<RectMask2D>());
         RectTransform viewport = viewportObject.GetComponent<RectTransform>();
         viewport.SetParent(_subRootRect, false);
         viewport.anchorMin = Vector2.zero;
@@ -605,7 +607,7 @@ public static class SortOrderMenu
     private static RectTransform CreatePanelContent(RectTransform panelRect)
     {
         float padding = _pixelGrid.Snap(SortTheme.Padding);
-        GameObject contentObject = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup));
+        GameObject contentObject = new GameObject("Content", Il2CppType.Of<RectTransform>(), Il2CppType.Of<VerticalLayoutGroup>());
         RectTransform contentRect = contentObject.GetComponent<RectTransform>();
         contentRect.SetParent(panelRect, false);
         contentRect.anchorMin = new Vector2(0f, 1f);
@@ -641,14 +643,14 @@ public static class SortOrderMenu
 
     private static void MakeHeader(RectTransform parent, string text)
     {
-        GameObject header = new GameObject("Header", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+        GameObject header = new GameObject("Header", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<LayoutElement>());
         header.transform.SetParent(parent, false);
         Image bg = header.GetComponent<Image>();
         bg.color = SortTheme.HeaderBg;
         bg.raycastTarget = false;
         header.GetComponent<LayoutElement>().preferredHeight = _pixelGrid.Snap(SortTheme.HeaderHeight);
 
-        GameObject textGo = new GameObject("T", typeof(RectTransform));
+        GameObject textGo = new GameObject("T", Il2CppType.Of<RectTransform>());
         textGo.transform.SetParent(header.transform, false);
         RectTransform textRect = textGo.GetComponent<RectTransform>();
         textRect.anchorMin = Vector2.zero;
@@ -667,7 +669,7 @@ public static class SortOrderMenu
 
     private static void MakeSpacer(RectTransform parent)
     {
-        GameObject spacer = new GameObject("Spacer", typeof(RectTransform), typeof(LayoutElement));
+        GameObject spacer = new GameObject("Spacer", Il2CppType.Of<RectTransform>(), Il2CppType.Of<LayoutElement>());
         spacer.transform.SetParent(parent, false);
         LayoutElement le = spacer.GetComponent<LayoutElement>();
         le.preferredHeight = _pixelGrid.Snap(SortTheme.SpacerSize);
@@ -700,7 +702,7 @@ public static class SortOrderMenu
 
     private static Vector2 GetScreenCorner(RectTransform rectTransform, int cornerIndex)
     {
-        Vector3[] corners = new Vector3[4];
+        Il2CppStructArray<Vector3> corners = new(4);
         rectTransform.GetWorldCorners(corners);
 
         Canvas canvas = rectTransform.GetComponentInParent<Canvas>();
@@ -733,7 +735,7 @@ public static class SortOrderMenu
 
         if (HasActiveRaycaster(buttonCanvas))
         {
-            hostParent = buttonCanvas.transform as RectTransform;
+            hostParent = buttonCanvas.GetComponent<RectTransform>();
             return hostParent != null ? buttonCanvas : null;
         }
 
@@ -741,7 +743,7 @@ public static class SortOrderMenu
         for (int i = 0; i < canvases.Length; i++)
             if (HasActiveRaycaster(canvases[i]))
             {
-                hostParent = canvases[i].transform as RectTransform;
+                hostParent = canvases[i].GetComponent<RectTransform>();
                 return hostParent != null ? canvases[i] : null;
             }
 
@@ -791,7 +793,7 @@ public static class SortOrderMenu
     }
 }
 
-public sealed class SortMenuBackdropInput : MonoBehaviour, IPointerClickHandler
+public sealed class SortMenuBackdropInput(System.IntPtr pointer) : MonoBehaviour(pointer), IPointerClickHandler
 {
     public void OnPointerClick(PointerEventData eventData)
     {

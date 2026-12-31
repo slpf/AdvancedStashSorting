@@ -1,11 +1,12 @@
-﻿using System.IO;
+using System.IO;
 using System.Reflection;
 using AdvancedStashSorting;
 using AdvancedStashSorting.Patches;
 using BepInEx;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using EFT;
-using HarmonyLib;
+using SPTushonka.Reflection.Il2Cpp;
 
 [assembly: AssemblyProduct(ModInfo.Name)]
 [assembly: AssemblyTitle(ModInfo.Name)]
@@ -18,15 +19,17 @@ using HarmonyLib;
 namespace AdvancedStashSorting;
 
 [BepInPlugin(ModInfo.Guid, ModInfo.ClientName, ModInfo.Version)]
-[BepInDependency("com.tyfon.uifixes", BepInDependency.DependencyFlags.SoftDependency)]
+[BepInDependency(UIFixesCompatPatch.PluginGuid, BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency(CaliberUnderNameCompat.PluginGuid, BepInDependency.DependencyFlags.SoftDependency)]
-public class Plugin : BaseUnityPlugin
+[BepInDependency("com.sptushonka.core")]
+public class Plugin : BasePlugin
 {
     public static ManualLogSource LogSource;
 
-    private void Awake()
+    public override void Load()
     {
-        LogSource = Logger;
+        LogSource = Log;
+        Il2CppInjection.RegisterAll(Assembly.GetExecutingAssembly(), Log);
 
         string pluginDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         string confPath = Path.Combine(pluginDir, "AdvancedStashSorting.json");
@@ -45,6 +48,6 @@ public class Plugin : BaseUnityPlugin
         new TextInputCommandPatch().Enable();
         EditTagWindowPatch.Enable();
 
-        if (AccessTools.TypeByName("UIFixes.SortPatches+StackFirstPatch") != null) new UIFixesCompatPatch().Enable();
+        UIFixesCompatPatch.EnableIfAvailable();
     }
 }

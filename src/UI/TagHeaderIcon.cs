@@ -8,6 +8,7 @@ public static class TagHeaderSprites
 {
     private static Sprite _filter;
     private static Sprite _grid;
+    private static Sprite _toggleBackground;
 
     public static Sprite Filter()
     {
@@ -21,6 +22,28 @@ public static class TagHeaderSprites
         if (_grid == null) _grid = CreateGrid();
 
         return _grid;
+    }
+
+    public static Sprite ToggleBackground()
+    {
+        if (_toggleBackground != null) return _toggleBackground;
+
+        int size = SortTheme.TagCategoryIconTextureSize;
+        Color[] pixels = new Color[size * size];
+        float width = SortTheme.TagCategoryToggleWidth;
+        float height = SortTheme.TagCategoryTitleHeight;
+
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float left = (x + 0.5f) * width / size;
+            float top = (size - y - 0.5f) * height / size;
+            float alpha = Mathf.Clamp01(0.5f + (left + top - SortTheme.TagCategoryToggleChamfer) * size / width);
+            pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+        }
+
+        _toggleBackground = CreateSprite("AdvancedStashSortingToggle", size, pixels);
+        return _toggleBackground;
     }
 
     private static Sprite CreateFilter()
@@ -149,26 +172,7 @@ public static class TagHeaderSprites
     }
 }
 
-public sealed class TagToggleBackground : MaskableGraphic
-{
-    protected override void OnPopulateMesh(VertexHelper vertexHelper)
-    {
-        vertexHelper.Clear();
-        Rect rect = GetPixelAdjustedRect();
-        float chamfer = Mathf.Clamp(SortTheme.TagCategoryToggleChamfer, 0f, Mathf.Min(rect.width, rect.height));
-        int index = vertexHelper.currentVertCount;
-        vertexHelper.AddVert(new Vector2(rect.xMin, rect.yMin), color, Vector2.zero);
-        vertexHelper.AddVert(new Vector2(rect.xMin, rect.yMax - chamfer), color, Vector2.zero);
-        vertexHelper.AddVert(new Vector2(rect.xMin + chamfer, rect.yMax), color, Vector2.zero);
-        vertexHelper.AddVert(new Vector2(rect.xMax, rect.yMax), color, Vector2.zero);
-        vertexHelper.AddVert(new Vector2(rect.xMax, rect.yMin), color, Vector2.zero);
-        vertexHelper.AddTriangle(index, index + 1, index + 2);
-        vertexHelper.AddTriangle(index, index + 2, index + 3);
-        vertexHelper.AddTriangle(index, index + 3, index + 4);
-    }
-}
-
-public sealed class TagToggleButtonVisual : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
+public sealed class TagToggleButtonVisual(System.IntPtr pointer) : MonoBehaviour(pointer), IPointerEnterHandler, IPointerExitHandler,
     IPointerDownHandler, IPointerUpHandler
 {
     private Graphic _background;

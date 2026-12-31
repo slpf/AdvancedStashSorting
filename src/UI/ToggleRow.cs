@@ -1,5 +1,6 @@
 using System;
 using EFT.UI;
+using Il2CppInterop.Runtime;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -7,7 +8,7 @@ using UnityEngine.UI;
 
 namespace AdvancedStashSorting.UI;
 
-public class ToggleRow : MonoBehaviour, IPointerClickHandler
+public class ToggleRow(System.IntPtr pointer) : MonoBehaviour(pointer), IPointerClickHandler
 {
     private CanvasGroup _canvasGroup;
     private GameObject _check;
@@ -31,8 +32,8 @@ public class ToggleRow : MonoBehaviour, IPointerClickHandler
     public static ToggleRow Create(Transform parent, string label, bool initial, Action<bool> onChange,
         PhysicalPixelGrid pixelGrid, string tooltip = null, float? leftPadding = null)
     {
-        GameObject go = new GameObject("ToggleRow", typeof(RectTransform), typeof(Image), typeof(LayoutElement),
-            typeof(CanvasGroup));
+        GameObject go = new GameObject("ToggleRow", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<LayoutElement>(),
+            Il2CppType.Of<CanvasGroup>());
         go.transform.SetParent(parent, false);
         RectTransform rowRect = go.GetComponent<RectTransform>();
         Image rowBg = go.GetComponent<Image>();
@@ -49,7 +50,7 @@ public class ToggleRow : MonoBehaviour, IPointerClickHandler
             false,
             TextAnchor.MiddleLeft);
 
-        GameObject textGo = new GameObject("T", typeof(RectTransform));
+        GameObject textGo = new GameObject("T", Il2CppType.Of<RectTransform>());
         textGo.transform.SetParent(rowContent, false);
         TextMeshProUGUI text = textGo.AddComponent<TextMeshProUGUI>();
         UiLayout.SetDefaultFont(text);
@@ -62,7 +63,7 @@ public class ToggleRow : MonoBehaviour, IPointerClickHandler
         textLe.flexibleWidth = 1f;
         textLe.preferredHeight = rowHeight;
 
-        GameObject boxGo = new GameObject("Box", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+        GameObject boxGo = new GameObject("Box", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<LayoutElement>());
         boxGo.transform.SetParent(rowContent, false);
         Image boxImg = boxGo.GetComponent<Image>();
         boxImg.color = SortTheme.HandleColor;
@@ -75,7 +76,7 @@ public class ToggleRow : MonoBehaviour, IPointerClickHandler
         boxLe.minHeight = boxSize;
         boxLe.flexibleHeight = 0f;
 
-        GameObject fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        GameObject fillGo = new GameObject("Fill", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>());
         fillGo.transform.SetParent(boxGo.transform, false);
         RectTransform fillRect = fillGo.GetComponent<RectTransform>();
         fillRect.anchorMin = Vector2.zero;
@@ -90,7 +91,7 @@ public class ToggleRow : MonoBehaviour, IPointerClickHandler
         GameObject check = MakeCheckmark(
             boxGo.transform,
             pixelGrid.Snap(SortTheme.ToggleCheckThickness),
-            pixelGrid.Snap(2f),
+            boxSize - 2f * pixelGrid.Snap(2f),
             SortTheme.CategoryText);
         check.SetActive(initial);
 
@@ -128,69 +129,20 @@ public class ToggleRow : MonoBehaviour, IPointerClickHandler
         if (_check != null) _check.SetActive(value);
     }
 
-    private static GameObject MakeCheckmark(Transform parent, float thickness, float margin, Color color)
+    private static GameObject MakeCheckmark(Transform parent, float thickness, float size, Color color)
     {
-        GameObject go = new GameObject("Check", typeof(RectTransform), typeof(CheckmarkGraphic));
-        go.transform.SetParent(parent, false);
+        GameObject go = new GameObject("Check", Il2CppType.Of<RectTransform>());
+        RectTransform rect = go.GetComponent<RectTransform>();
+        rect.SetParent(parent, false);
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = new Vector2(size, size);
 
-        RectTransform r = go.GetComponent<RectTransform>();
-        r.anchorMin = Vector2.zero;
-        r.anchorMax = Vector2.one;
-        r.offsetMin = new Vector2(margin, margin);
-        r.offsetMax = new Vector2(-margin, -margin);
-
-        CheckmarkGraphic graphic = go.GetComponent<CheckmarkGraphic>();
-        graphic.Init(thickness, color);
-
+        Vector2 start = new Vector2(-0.40f, 0.02f) * size;
+        Vector2 middle = new Vector2(-0.12f, -0.26f) * size;
+        Vector2 end = new Vector2(0.40f, 0.30f) * size;
+        UiLayout.SetStroke(UiLayout.CreateStroke(rect, color), start, middle, thickness);
+        UiLayout.SetStroke(UiLayout.CreateStroke(rect, color), middle, end, thickness);
         return go;
-    }
-}
-
-public class CheckmarkGraphic : MaskableGraphic
-{
-    private float _thickness;
-
-    public void Init(float thickness, Color checkColor)
-    {
-        _thickness = thickness;
-        color = checkColor;
-        raycastTarget = false;
-        SetVerticesDirty();
-    }
-
-    protected override void OnPopulateMesh(VertexHelper vertexHelper)
-    {
-        vertexHelper.Clear();
-
-        Rect rect = rectTransform.rect;
-        Vector2 p0 = new Vector2(rect.xMin + rect.width * 0.10f, rect.yMin + rect.height * 0.52f);
-        Vector2 p1 = new Vector2(rect.xMin + rect.width * 0.38f, rect.yMin + rect.height * 0.24f);
-        Vector2 p2 = new Vector2(rect.xMin + rect.width * 0.90f, rect.yMin + rect.height * 0.80f);
-        Color32 vertexColor = color;
-
-        AddSegment(vertexHelper, p0, p1, _thickness, vertexColor);
-        AddSegment(vertexHelper, p1, p2, _thickness, vertexColor);
-    }
-
-    private static void AddSegment(VertexHelper vertexHelper, Vector2 start, Vector2 end, float thickness,
-        Color32 color)
-    {
-        Vector2 direction = (end - start).normalized;
-        Vector2 normal = new Vector2(-direction.y, direction.x) * (thickness * 0.5f);
-        int vertexIndex = vertexHelper.currentVertCount;
-        UIVertex vertex = UIVertex.simpleVert;
-        vertex.color = color;
-
-        vertex.position = start + normal;
-        vertexHelper.AddVert(vertex);
-        vertex.position = start - normal;
-        vertexHelper.AddVert(vertex);
-        vertex.position = end - normal;
-        vertexHelper.AddVert(vertex);
-        vertex.position = end + normal;
-        vertexHelper.AddVert(vertex);
-
-        vertexHelper.AddTriangle(vertexIndex, vertexIndex + 1, vertexIndex + 2);
-        vertexHelper.AddTriangle(vertexIndex, vertexIndex + 2, vertexIndex + 3);
     }
 }

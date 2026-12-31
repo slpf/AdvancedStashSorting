@@ -1,10 +1,11 @@
 using System;
+using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace AdvancedStashSorting.UI;
 
-public sealed class SubmenuScrollbar : MonoBehaviour
+public sealed class SubmenuScrollbar(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     private RectTransform _viewport;
     private Vector2 _viewportOffset;
@@ -18,7 +19,7 @@ public sealed class SubmenuScrollbar : MonoBehaviour
 
         RectTransform viewport = scroll.viewport;
         float width = pixelGrid.Snap(SortTheme.ScrollbarWidth);
-        GameObject trackObject = new GameObject("Scrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+        GameObject trackObject = new GameObject("Scrollbar", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<Scrollbar>());
         RectTransform track = trackObject.GetComponent<RectTransform>();
         track.SetParent(viewport.parent, false);
         track.anchorMin = new Vector2(1f, 0f);
@@ -27,7 +28,7 @@ public sealed class SubmenuScrollbar : MonoBehaviour
         track.offsetMax = viewport.offsetMax;
         trackObject.GetComponent<Image>().color = SortTheme.HeaderBg;
 
-        GameObject handleObject = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+        GameObject handleObject = new GameObject("Handle", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>());
         RectTransform handle = handleObject.GetComponent<RectTransform>();
         handle.SetParent(track, false);
         handle.anchorMin = Vector2.zero;

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using AdvancedStashSorting.Sorting;
-using Newtonsoft.Json;
+using System.Text.Json;
 
 namespace AdvancedStashSorting;
 
@@ -151,7 +151,7 @@ public static class Localization
             try
             {
                 string json = File.ReadAllText(file);
-                Dictionary<string, string> loaded = JsonConvert.DeserializeObject<Dictionary<string, string>>(json);
+                Dictionary<string, string> loaded = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
 
                 if (loaded == null) continue;
 

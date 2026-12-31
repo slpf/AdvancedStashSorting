@@ -1,16 +1,18 @@
 using System;
 using System.Collections.Generic;
+using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace AdvancedStashSorting.UI;
 
-public sealed class TagCategoryDropdown : MonoBehaviour
+public sealed class TagCategoryDropdown(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     private readonly List<string> _categories = [];
     private readonly List<ToggleRow> _rows = [];
-    private readonly Vector3[] _corners = new Vector3[4];
+    private readonly Il2CppStructArray<Vector3> _corners = new(4);
     private RectTransform _anchor;
     private RectTransform _categoryTile;
     private bool _closed;
@@ -47,14 +49,14 @@ public sealed class TagCategoryDropdown : MonoBehaviour
 
         Canvas sourceCanvas = owner.GetComponentInParent<Canvas>();
         Canvas rootCanvas = sourceCanvas != null ? sourceCanvas.rootCanvas : null;
-        RectTransform rootRect = rootCanvas != null ? rootCanvas.transform as RectTransform : null;
+        RectTransform rootRect = rootCanvas != null ? rootCanvas.GetComponent<RectTransform>() : null;
 
         if (rootRect == null || !rootCanvas.isActiveAndEnabled || rootRect.rect.width <= 0f ||
             rootRect.rect.height <= 0f)
             return null;
 
-        GameObject host = new GameObject("TagCategoryDropdown", typeof(RectTransform), typeof(Canvas),
-            typeof(GraphicRaycaster));
+        GameObject host = new GameObject("TagCategoryDropdown", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Canvas>(),
+            Il2CppType.Of<GraphicRaycaster>());
         RectTransform hostRect = host.GetComponent<RectTransform>();
         hostRect.SetParent(rootRect, false);
         hostRect.anchorMin = Vector2.zero;
@@ -197,8 +199,8 @@ public sealed class TagCategoryDropdown : MonoBehaviour
 
     private void Build(RectTransform host, TMP_FontAsset font, string title)
     {
-        GameObject backdrop = new GameObject("Backdrop", typeof(RectTransform), typeof(Image), typeof(Button),
-            typeof(TagCategoryDropdownBackdrop));
+        GameObject backdrop = new GameObject("Backdrop", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<Button>(),
+            Il2CppType.Of<TagCategoryDropdownBackdrop>());
         RectTransform backdropRect = backdrop.GetComponent<RectTransform>();
         backdropRect.SetParent(host, false);
         backdropRect.anchorMin = Vector2.zero;
@@ -214,7 +216,7 @@ public sealed class TagCategoryDropdown : MonoBehaviour
         backdropButton.onClick.AddListener(Close);
         backdrop.GetComponent<TagCategoryDropdownBackdrop>().Initialize(_owner);
 
-        GameObject panel = new GameObject("Panel", typeof(RectTransform), typeof(Image), typeof(Outline));
+        GameObject panel = new GameObject("Panel", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<Outline>());
         _panel = panel.GetComponent<RectTransform>();
         _panel.SetParent(host, false);
         _panel.anchorMin = host.pivot;
@@ -233,7 +235,7 @@ public sealed class TagCategoryDropdown : MonoBehaviour
         float spacing = _pixelGrid.Snap(SortTheme.Spacing);
         MakeHeader(font, title, padding, headerHeight);
 
-        GameObject scrollObject = new GameObject("Scroll", typeof(RectTransform), typeof(ScrollRect));
+        GameObject scrollObject = new GameObject("Scroll", Il2CppType.Of<RectTransform>(), Il2CppType.Of<ScrollRect>());
         RectTransform scrollRect = scrollObject.GetComponent<RectTransform>();
         scrollRect.SetParent(_panel, false);
         scrollRect.anchorMin = Vector2.zero;
@@ -246,8 +248,8 @@ public sealed class TagCategoryDropdown : MonoBehaviour
         _scroll.inertia = false;
         _scroll.scrollSensitivity = _pixelGrid.Snap(SortTheme.CategoryRowHeight) * 3f;
 
-        GameObject viewportObject = new GameObject("Viewport", typeof(RectTransform), typeof(Image),
-            typeof(RectMask2D));
+        GameObject viewportObject = new GameObject("Viewport", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(),
+            Il2CppType.Of<RectMask2D>());
         RectTransform viewport = viewportObject.GetComponent<RectTransform>();
         viewport.SetParent(scrollRect, false);
         viewport.anchorMin = Vector2.zero;
@@ -259,7 +261,7 @@ public sealed class TagCategoryDropdown : MonoBehaviour
         viewportImage.raycastTarget = true;
         _scroll.viewport = viewport;
 
-        GameObject contentObject = new GameObject("Categories", typeof(RectTransform), typeof(VerticalLayoutGroup));
+        GameObject contentObject = new GameObject("Categories", Il2CppType.Of<RectTransform>(), Il2CppType.Of<VerticalLayoutGroup>());
         _content = contentObject.GetComponent<RectTransform>();
         _content.SetParent(viewport, false);
         _content.anchorMin = new Vector2(0f, 1f);
@@ -298,7 +300,7 @@ public sealed class TagCategoryDropdown : MonoBehaviour
 
     private void MakeHeader(TMP_FontAsset font, string title, float padding, float height)
     {
-        GameObject headerObject = new GameObject("Header", typeof(RectTransform), typeof(Image));
+        GameObject headerObject = new GameObject("Header", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>());
         RectTransform header = headerObject.GetComponent<RectTransform>();
         header.SetParent(_panel, false);
         header.anchorMin = new Vector2(0f, 1f);
@@ -310,7 +312,7 @@ public sealed class TagCategoryDropdown : MonoBehaviour
         headerImage.color = SortTheme.HeaderBg;
         headerImage.raycastTarget = false;
 
-        GameObject labelObject = new GameObject("Label", typeof(RectTransform));
+        GameObject labelObject = new GameObject("Label", Il2CppType.Of<RectTransform>());
         RectTransform labelRect = labelObject.GetComponent<RectTransform>();
         labelRect.SetParent(header, false);
         labelRect.anchorMin = Vector2.zero;
@@ -395,7 +397,7 @@ public sealed class TagCategoryDropdown : MonoBehaviour
     }
 }
 
-public sealed class TagCategoryDropdownBackdrop : MonoBehaviour, ICanvasRaycastFilter
+public sealed class TagCategoryDropdownBackdrop(System.IntPtr pointer) : MonoBehaviour(pointer), ICanvasRaycastFilter
 {
     private RectTransform _owner;
 

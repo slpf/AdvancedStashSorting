@@ -133,12 +133,13 @@ internal static class OrderedStashLayoutPlanner
     {
         long expectedCellCount = (long)grid.GridWidth * grid.GridHeight;
 
-        if (expectedCellCount <= 0L || expectedCellCount > int.MaxValue || grid.Layout.Count != (int)expectedCellCount)
+        var layout = grid.Layout;
+        if (expectedCellCount <= 0L || expectedCellCount > int.MaxValue || layout == null || layout.Count != (int)expectedCellCount)
             throw new InvalidOperationException("Grid layout dimensions are inconsistent.");
 
         bool[] result = new bool[(int)expectedCellCount];
 
-        for (int index = 0; index < result.Length; index++) result[index] = grid.Layout[index];
+        for (int index = 0; index < result.Length; index++) result[index] = layout[index];
 
         return result;
     }
@@ -208,7 +209,7 @@ internal static class OrderedStashLayoutPlanner
                     _layoutItems[index].Height != layoutItems[index].Height)
                     return false;
 
-                if (_itemIds[index] == null && !ReferenceEquals(_itemsWithoutIds[index], item)) return false;
+                if (_itemIds[index] == null && _itemsWithoutIds[index] != item) return false;
             }
 
             return true;

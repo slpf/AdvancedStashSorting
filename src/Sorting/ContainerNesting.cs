@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Comfort.Common;
 using Diz.LanguageExtensions;
 using EFT.InventoryLogic;
+using SPTushonka.Reflection.Il2Cpp;
 
 namespace AdvancedStashSorting.Sorting;
 
@@ -52,7 +53,7 @@ public static class ContainerNesting
                 }
                 else
                 {
-                    IResult result = await inventoryController.TryRunNetworkTransaction(operation);
+                    IResult result = await inventoryController.TryRunNetworkTransaction(operation).AsManaged();
 
                     if (result.Failed) return new StringError(result.Error);
                 }

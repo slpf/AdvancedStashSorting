@@ -2,7 +2,8 @@ using EFT.InventoryLogic;
 
 namespace AdvancedStashSorting.Sorting;
 
-internal sealed class InsufficientSortSpaceError : InventoryError
+[SPTushonka.GameClasses.GameClass]
+internal sealed partial class InsufficientSortSpaceError : InventoryError
 {
     public override string GetLocalizedDescription()
     {

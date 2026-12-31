@@ -4,6 +4,8 @@ using System.Linq;
 using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using SPTushonka.Reflection.Il2Cpp;
 
 namespace AdvancedStashSorting.Sorting;
 
@@ -31,7 +33,7 @@ public static class AmmoCategoryCatalog
         HashSet<string> calibers = new(StringComparer.Ordinal);
         HashCode fingerprint = new();
 
-        foreach (KeyValuePair<MongoID, ItemTemplate> entry in factory.ItemTemplates)
+        foreach (var entry in factory.ItemTemplates)
         {
             ItemTemplate template = entry.Value;
 
@@ -39,7 +41,7 @@ public static class AmmoCategoryCatalog
 
             fingerprint.Add(entry.Key);
             fingerprint.Add(template._id);
-            fingerprint.Add(template.ParentId);
+            fingerprint.Add(template.ParentId.ToMongoId()?.ToString(), StringComparer.Ordinal);
             fingerprint.Add(template._type);
             fingerprint.Add(template is AmmoTemplate);
 
@@ -91,7 +93,7 @@ public static class AmmoCategoryCatalog
         return true;
     }
 
-    private static void AddFiltersFingerprint(ref HashCode fingerprint, ItemFilter[] filters)
+    private static void AddFiltersFingerprint(ref HashCode fingerprint, Il2CppReferenceArray<ItemFilter> filters)
     {
         fingerprint.Add(filters?.Length ?? -1);
 
@@ -108,7 +110,7 @@ public static class AmmoCategoryCatalog
         }
     }
 
-    private static void AddNodesFingerprint(ref HashCode fingerprint, MongoID[] nodes)
+    private static void AddNodesFingerprint(ref HashCode fingerprint, Il2CppReferenceArray<MongoID> nodes)
     {
         fingerprint.Add(nodes?.Length ?? -1);
 

@@ -1,12 +1,13 @@
 using System;
 using EFT.UI;
+using Il2CppInterop.Runtime;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace AdvancedStashSorting.UI;
 
-public class CycleSelector : MonoBehaviour
+public class CycleSelector(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     private TextMeshProUGUI _label;
 
@@ -15,8 +16,8 @@ public class CycleSelector : MonoBehaviour
     {
         if (parent == null) throw new ArgumentNullException(nameof(parent));
 
-        GameObject rowObject = new GameObject("CycleSelector", typeof(RectTransform), typeof(Image),
-            typeof(LayoutElement));
+        GameObject rowObject = new GameObject("CycleSelector", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(),
+            Il2CppType.Of<LayoutElement>());
         rowObject.transform.SetParent(parent, false);
         RectTransform rowRect = rowObject.GetComponent<RectTransform>();
 
@@ -37,7 +38,7 @@ public class CycleSelector : MonoBehaviour
 
         CreateArrow(rowContent, true, onPrevious, pixelGrid);
 
-        GameObject labelObject = new GameObject("Value", typeof(RectTransform), typeof(LayoutElement));
+        GameObject labelObject = new GameObject("Value", Il2CppType.Of<RectTransform>(), Il2CppType.Of<LayoutElement>());
         labelObject.transform.SetParent(rowContent, false);
         LayoutElement labelLayoutElement = labelObject.GetComponent<LayoutElement>();
         labelLayoutElement.flexibleWidth = 1f;
@@ -68,8 +69,8 @@ public class CycleSelector : MonoBehaviour
     private static void CreateArrow(Transform parent, bool left, Action onClick, PhysicalPixelGrid pixelGrid)
     {
         float width = pixelGrid.Snap(18f);
-        GameObject arrowObject = new GameObject(left ? "Previous" : "Next", typeof(RectTransform), typeof(Image),
-            typeof(Button), typeof(LayoutElement));
+        GameObject arrowObject = new GameObject(left ? "Previous" : "Next", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(),
+            Il2CppType.Of<Button>(), Il2CppType.Of<LayoutElement>());
         arrowObject.transform.SetParent(parent, false);
 
         Image hitArea = arrowObject.GetComponent<Image>();
@@ -90,16 +91,6 @@ public class CycleSelector : MonoBehaviour
                 onClick();
             });
 
-        GameObject graphicObject = new GameObject("Chevron", typeof(RectTransform), typeof(ChevronGraphic));
-        graphicObject.transform.SetParent(arrowObject.transform, false);
-        RectTransform graphicRect = graphicObject.GetComponent<RectTransform>();
-        graphicRect.anchorMin = Vector2.zero;
-        graphicRect.anchorMax = Vector2.one;
-        graphicRect.offsetMin = Vector2.zero;
-        graphicRect.offsetMax = Vector2.zero;
-
-        ChevronGraphic graphic = graphicObject.GetComponent<ChevronGraphic>();
-        graphic.Init(pixelGrid.Snap(SortTheme.ToggleCheckThickness), SortTheme.HandleColor);
-        graphic.SetOpen(left);
+        ChevronGraphic.CreateFixed(arrowObject.transform, width, pixelGrid.Snap(SortTheme.ToggleCheckThickness), left);
     }
 }

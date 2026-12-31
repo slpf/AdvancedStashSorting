@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
+using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using Type = Il2CppSystem.Type;
 
 namespace AdvancedStashSorting.Sorting;
 
@@ -58,7 +61,7 @@ public static class ContainerCategoryAvailability
         return false;
     }
 
-    private static bool CheckFilters(ItemFilter[] filters, CategoryProbe probe)
+    private static bool CheckFilters(Il2CppReferenceArray<ItemFilter> filters, CategoryProbe probe)
     {
         if (filters == null || filters.Length == 0) return true;
 
@@ -69,7 +72,7 @@ public static class ContainerCategoryAvailability
         return true;
     }
 
-    private static bool Matches(MongoID[] nodes, CategoryProbe probe)
+    private static bool Matches(Il2CppReferenceArray<MongoID> nodes, CategoryProbe probe)
     {
         if (nodes == null || nodes.Length == 0) return false;
 
@@ -77,7 +80,7 @@ public static class ContainerCategoryAvailability
         {
             if (string.Equals(node.ToString(), probe.TemplateId, StringComparison.Ordinal)) return true;
 
-            if (JsonTypes.TypeTable.TryGetValue(node, out Type allowedType) &&
+            if (JsonTypes.TypeTable.TryGetValue(node.ToString(), out var allowedType) &&
                 allowedType.IsAssignableFrom(probe.ItemType)) return true;
         }
 
@@ -95,25 +98,26 @@ public static class ContainerCategoryAvailability
 
         if (factory.ItemTemplates.Count == 0) return;
 
-        foreach (KeyValuePair<MongoID, ItemTemplate> entry in factory.ItemTemplates)
+        foreach (var entry in factory.ItemTemplates)
         {
             if (entry.Value == null || entry.Value._type != NodeType.Item) continue;
 
-            MongoID? parentId = entry.Value.ParentId;
+            var parentId = entry.Value.ParentId;
             Type itemType = null;
 
-            if (parentId != null) JsonTypes.TypeTable.TryGetValue(parentId.Value, out itemType);
+            if (parentId?.HasValue == true && JsonTypes.TypeTable.TryGetValue(parentId.Value.ToString(), out var mappedType))
+                itemType = mappedType;
 
             itemType ??= entry.Value switch
             {
-                AmmoTemplate => typeof(Ammo),
-                AmmoBoxTemplate => typeof(AmmoBox),
+                AmmoTemplate => Il2CppType.Of<Ammo>(),
+                AmmoBoxTemplate => Il2CppType.Of<AmmoBox>(),
                 _ => null
             };
 
             if (itemType == null) continue;
 
-            string category = ItemClassifier.Classify(entry.Value, itemType);
+            string category = ItemClassifier.Classify(entry.Value, Il2CppType.ToManaged(itemType));
 
             if (!CategoryCatalog.DefaultOrder.Contains(category)) continue;
 

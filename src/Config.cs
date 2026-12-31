@@ -4,8 +4,8 @@ using System.IO;
 using System.Linq;
 using AdvancedStashSorting.Sorting;
 using EFT.InventoryLogic;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Converters;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace AdvancedStashSorting;
 
@@ -17,14 +17,13 @@ public static class Config
     private static List<string> _pendingCategoryOrder;
     private static Dictionary<string, List<string>> _pendingContainerCategories;
 
-    private static readonly JsonSerializerSettings SerializerSettings = new()
+    private static readonly JsonSerializerOptions SerializerSettings = new()
     {
-        Formatting = Formatting.Indented,
-        ObjectCreationHandling = ObjectCreationHandling.Replace,
-        Converters = new List<JsonConverter>
-        {
-            new StringEnumConverter()
-        }
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true,
+        AllowTrailingCommas = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        Converters = { new JsonStringEnumConverter() }
     };
 
     public static void Load(string configPath)
@@ -48,7 +47,7 @@ public static class Config
         try
         {
             string json = File.ReadAllText(_configPath);
-            ConfigData loaded = JsonConvert.DeserializeObject<ConfigData>(json, SerializerSettings);
+            ConfigData loaded = JsonSerializer.Deserialize<ConfigData>(json, SerializerSettings);
 
             if (loaded == null)
             {
@@ -95,7 +94,7 @@ public static class Config
 
             if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
 
-            string json = JsonConvert.SerializeObject(CreateData(), SerializerSettings);
+            string json = JsonSerializer.Serialize(CreateData(), SerializerSettings);
             File.WriteAllText(_configPath, json);
 
             _dirty = false;

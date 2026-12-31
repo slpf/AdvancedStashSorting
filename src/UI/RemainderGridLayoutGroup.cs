@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace AdvancedStashSorting.UI;
 
-public sealed class RemainderGridLayoutGroup : GridLayoutGroup
+public sealed class RemainderGridLayoutGroup(System.IntPtr pointer) : GridLayoutGroup(pointer)
 {
     private float _lastColumnExtraWidth;
 

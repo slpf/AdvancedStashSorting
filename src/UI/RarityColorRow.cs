@@ -1,12 +1,13 @@
 using System;
 using AdvancedStashSorting.Sorting;
+using Il2CppInterop.Runtime;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace AdvancedStashSorting.UI;
 
-public class RarityColorRow : MonoBehaviour
+public class RarityColorRow(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     private static TMP_InputField _focusedInput;
     private TMP_InputField _input;
@@ -29,8 +30,8 @@ public class RarityColorRow : MonoBehaviour
     {
         if (parent == null) throw new ArgumentNullException(nameof(parent));
 
-        GameObject rowObject = new GameObject("RarityColor", typeof(RectTransform), typeof(Image),
-            typeof(LayoutElement));
+        GameObject rowObject = new GameObject("RarityColor", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(),
+            Il2CppType.Of<LayoutElement>());
         rowObject.transform.SetParent(parent, false);
         RectTransform rowRect = rowObject.GetComponent<RectTransform>();
 
@@ -50,7 +51,7 @@ public class RarityColorRow : MonoBehaviour
             false,
             TextAnchor.MiddleLeft);
 
-        GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(LayoutElement));
+        GameObject labelObject = new GameObject("Label", Il2CppType.Of<RectTransform>(), Il2CppType.Of<LayoutElement>());
         labelObject.transform.SetParent(rowContent, false);
         LayoutElement labelLayoutElement = labelObject.GetComponent<LayoutElement>();
         labelLayoutElement.flexibleWidth = 1f;
@@ -65,8 +66,8 @@ public class RarityColorRow : MonoBehaviour
         label.raycastTarget = false;
         label.color = SortTheme.CategoryText;
 
-        GameObject swatchObject = new GameObject("Swatch", typeof(RectTransform), typeof(Image), typeof(Outline),
-            typeof(LayoutElement));
+        GameObject swatchObject = new GameObject("Swatch", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<Outline>(),
+            Il2CppType.Of<LayoutElement>());
         swatchObject.transform.SetParent(rowContent, false);
 
         Image swatch = swatchObject.GetComponent<Image>();
@@ -83,8 +84,8 @@ public class RarityColorRow : MonoBehaviour
         swatchLayout.minWidth = swatchSize;
         swatchLayout.preferredHeight = swatchSize;
 
-        GameObject inputObject = new GameObject("HexInput", typeof(RectTransform), typeof(Image), typeof(Outline),
-            typeof(LayoutElement));
+        GameObject inputObject = new GameObject("HexInput", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<Outline>(),
+            Il2CppType.Of<LayoutElement>());
         inputObject.SetActive(false);
         inputObject.transform.SetParent(rowContent, false);
 
@@ -102,7 +103,7 @@ public class RarityColorRow : MonoBehaviour
         inputLayoutElement.minWidth = inputWidth;
         inputLayoutElement.preferredHeight = inputHeight;
 
-        GameObject viewportObject = new GameObject("TextArea", typeof(RectTransform), typeof(RectMask2D));
+        GameObject viewportObject = new GameObject("TextArea", Il2CppType.Of<RectTransform>(), Il2CppType.Of<RectMask2D>());
         viewportObject.transform.SetParent(inputObject.transform, false);
         RectTransform viewportRect = viewportObject.GetComponent<RectTransform>();
         viewportRect.anchorMin = Vector2.zero;
@@ -111,7 +112,7 @@ public class RarityColorRow : MonoBehaviour
         viewportRect.offsetMin = new Vector2(horizontalPadding, 0f);
         viewportRect.offsetMax = new Vector2(-horizontalPadding, 0f);
 
-        GameObject textObject = new GameObject("Text", typeof(RectTransform));
+        GameObject textObject = new GameObject("Text", Il2CppType.Of<RectTransform>());
         textObject.transform.SetParent(viewportObject.transform, false);
         RectTransform textRect = textObject.GetComponent<RectTransform>();
         textRect.anchorMin = Vector2.zero;
@@ -141,7 +142,7 @@ public class RarityColorRow : MonoBehaviour
         input.caretColor = SortTheme.CategoryText;
         input.caretWidth = Mathf.Max(1, Mathf.RoundToInt(SortTheme.BorderThickness));
         input.selectionColor = SortTheme.InputSelection;
-        input.onValidateInput = ValidateHexCharacter;
+        input.onValidateInput = (System.Func<string, int, char, char>)ValidateHexCharacter;
         input.SetTextWithoutNotify("#");
 
         RarityColorRow row = rowObject.AddComponent<RarityColorRow>();

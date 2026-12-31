@@ -1,15 +1,15 @@
-using System.Collections.Generic;
+using Il2CppSystem.Collections.Generic;
 using System.Reflection;
 using AdvancedStashSorting.UI;
 using EFT.InputSystem;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace AdvancedStashSorting.Patches;
 
 public class TextInputCommandPatch : ModulePatch
 {
-    private static readonly List<ECommand> SuppressedCommands = [];
+    private static readonly List<ECommand> SuppressedCommands = new();
 
     protected override MethodBase GetTargetMethod()
     {

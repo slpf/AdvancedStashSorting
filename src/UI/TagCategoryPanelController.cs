@@ -4,13 +4,15 @@ using System.Collections.Generic;
 using AdvancedStashSorting.Sorting;
 using EFT.InventoryLogic;
 using EFT.UI;
+using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace AdvancedStashSorting.UI;
 
-public sealed class TagCategoryPanelController : MonoBehaviour
+public sealed class TagCategoryPanelController(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     private const float WindowVerticalMarginPixels = 32f;
     private readonly Dictionary<string, List<string>> _availableByMain = new();
@@ -38,29 +40,39 @@ public sealed class TagCategoryPanelController : MonoBehaviour
     public void Show(EditTagWindow window, CompoundItem container)
     {
         Close();
+        int generation = _generation;
 
-        if (window == null || !ContainerNesting.CanConfigureCategories(container)) return;
+        try
+        {
+            if (window == null || !ContainerNesting.CanConfigureCategories(container)) return;
 
-        List<string> available = ContainerCategoryAvailability.GetAvailable(container);
+            List<string> available = ContainerCategoryAvailability.GetAvailable(container);
 
-        if (available.Count == 0) return;
+            if (available.Count == 0) return;
 
-        _window = window;
-        _windowCanvasGroup = window.GetComponent<CanvasGroup>();
+            _window = window;
+            _container = container;
+            _available = available;
+            _selection = ContainerCategorySettings.GetSelection(container, available);
+            BuildCategories();
 
-        if (_windowCanvasGroup == null) _windowCanvasGroup = window.gameObject.AddComponent<CanvasGroup>();
+            _windowCanvasGroup = window.GetComponent<CanvasGroup>();
+            if (_windowCanvasGroup == null) _windowCanvasGroup = window.gameObject.AddComponent<CanvasGroup>();
 
-        _originalWindowAlpha = _windowCanvasGroup.alpha;
-        _windowCanvasGroup.alpha = 0f;
-        _windowAlphaChanged = true;
-        _container = container;
-        _available = available;
-        _selection = ContainerCategorySettings.GetSelection(container, available);
-        BuildCategories();
+            if (StartCoroutine(BuildAfterLayout(generation)) == null)
+                throw new InvalidOperationException("Could not start tag category layout.");
 
-        int generation = ++_generation;
+            if (generation != _generation) return;
 
-        StartCoroutine(BuildAfterLayout(generation));
+            _originalWindowAlpha = _windowCanvasGroup.alpha;
+            _windowAlphaChanged = true;
+            _windowCanvasGroup.alpha = 0f;
+        }
+        catch (Exception exception)
+        {
+            if (generation == _generation) Close();
+            Plugin.LogSource?.LogError($"Failed to prepare tag categories: {exception}");
+        }
     }
 
     public void Save()
@@ -72,6 +84,7 @@ public sealed class TagCategoryPanelController : MonoBehaviour
     public void Close()
     {
         _generation++;
+        RestoreWindowAlpha();
         CloseDropdown();
 
         if (_panel != null)
@@ -79,8 +92,6 @@ public sealed class TagCategoryPanelController : MonoBehaviour
             _panel.SetActive(false);
             Destroy(_panel);
         }
-
-        if (_windowAlphaChanged && _windowCanvasGroup != null) _windowCanvasGroup.alpha = _originalWindowAlpha;
 
         if (_layoutApplied)
         {
@@ -118,20 +129,27 @@ public sealed class TagCategoryPanelController : MonoBehaviour
     {
         yield return new WaitForEndOfFrame();
 
-        if (generation != _generation || _window == null || !_window.gameObject.activeInHierarchy) yield break;
+        if (generation != _generation) yield break;
 
         try
         {
-            Build();
+            if (_window == null || !_window.gameObject.activeInHierarchy)
+                Close();
+            else
+                Build(generation);
         }
         catch (Exception exception)
         {
+            if (generation == _generation) Close();
             Plugin.LogSource?.LogError($"Failed to build tag categories: {exception}");
-            Close();
+        }
+        finally
+        {
+            if (generation == _generation) RestoreWindowAlpha();
         }
     }
 
-    private void Build()
+    private void Build(int generation)
     {
         _root = _window.GetComponent<RectTransform>();
         _saveRect = _window._saveButtonSpawner.GetComponent<RectTransform>();
@@ -141,7 +159,7 @@ public sealed class TagCategoryPanelController : MonoBehaviour
 
         if (_root == null || _saveRect == null || inputRect == null || content == null)
         {
-            RestoreWindowAlpha();
+            Close();
             return;
         }
 
@@ -160,11 +178,11 @@ public sealed class TagCategoryPanelController : MonoBehaviour
         float panelHeight = gridTop + categoryGridHeight;
         float extension = panelHeight;
 
+        _layoutApplied = true;
         _root.sizeDelta = _originalRootSize + new Vector2(0f, extension);
         _root.anchoredPosition = _originalRootPosition + Vector2.down * extension * (1f - _root.pivot.y);
-        _layoutApplied = true;
 
-        _panel = new GameObject("AutocollectCategories", typeof(RectTransform), typeof(Image));
+        _panel = new GameObject("AutocollectCategories", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>());
         _panel.transform.SetParent(content, false);
         Transform inputPanel = FindDirectChild(content, inputRect);
         _panel.transform.SetSiblingIndex(inputPanel.GetSiblingIndex() + 1);
@@ -204,6 +222,7 @@ public sealed class TagCategoryPanelController : MonoBehaviour
         panelImage.raycastTarget = true;
 
         Canvas.ForceUpdateCanvases();
+        if (generation != _generation) return;
         TMP_FontAsset font = _window._containerTagLabel.font;
 
         MakeHeader(panelRect, font);
@@ -211,6 +230,7 @@ public sealed class TagCategoryPanelController : MonoBehaviour
         RefreshButtons();
 
         Canvas.ForceUpdateCanvases();
+        if (generation != _generation) return;
         ClampWindowVertically(_window);
 
         if (!panelUsesLayout)
@@ -218,12 +238,6 @@ public sealed class TagCategoryPanelController : MonoBehaviour
             Vector3 currentSaveTop = GetTopCenter(_saveRect);
             float desiredSaveTopY = originalSaveTop.y - extension * _root.lossyScale.y;
             _saveRect.position += new Vector3(0f, desiredSaveTopY - currentSaveTop.y, 0f);
-        }
-
-        if (_windowAlphaChanged && _windowCanvasGroup != null)
-        {
-            _windowCanvasGroup.alpha = _originalWindowAlpha;
-            _windowAlphaChanged = false;
         }
     }
 
@@ -241,7 +255,7 @@ public sealed class TagCategoryPanelController : MonoBehaviour
         RectTransform rect = window.GetComponent<RectTransform>();
         Canvas canvas = window.GetComponentInParent<Canvas>();
         Canvas rootCanvas = canvas != null ? canvas.rootCanvas : null;
-        RectTransform canvasRect = rootCanvas != null ? rootCanvas.transform as RectTransform : null;
+        RectTransform canvasRect = rootCanvas != null ? rootCanvas.GetComponent<RectTransform>() : null;
 
         if (rect == null || rect.parent == null || canvasRect == null || canvasRect.rect.height <= 0f) return;
 
@@ -252,7 +266,7 @@ public sealed class TagCategoryPanelController : MonoBehaviour
         float margin = Mathf.Min(WindowVerticalMarginPixels / scaleFactor, canvasRect.rect.height * 0.5f);
         float lowerBound = canvasRect.rect.yMin + margin;
         float upperBound = canvasRect.rect.yMax - margin;
-        Vector3[] corners = new Vector3[4];
+        Il2CppStructArray<Vector3> corners = new(4);
         rect.GetWorldCorners(corners);
         float windowBottom = float.PositiveInfinity;
         float windowTop = float.NegativeInfinity;
@@ -305,7 +319,7 @@ public sealed class TagCategoryPanelController : MonoBehaviour
                     break;
                 }
 
-            if (containsAll) return candidate as RectTransform;
+            if (containsAll) return candidate.GetComponent<RectTransform>();
 
             candidate = candidate.parent;
         }
@@ -324,7 +338,7 @@ public sealed class TagCategoryPanelController : MonoBehaviour
 
     private static Vector3 GetTopCenter(RectTransform rect)
     {
-        Vector3[] corners = new Vector3[4];
+        Il2CppStructArray<Vector3> corners = new(4);
         rect.GetWorldCorners(corners);
         return (corners[1] + corners[2]) * 0.5f;
     }
@@ -368,10 +382,10 @@ public sealed class TagCategoryPanelController : MonoBehaviour
     private void MakeHeader(RectTransform parent, TMP_FontAsset font)
     {
         RectTransform headerRect = MakeTopRect(parent, "Header", SortTheme.TagCategoryTopPadding,
-            SortTheme.TagCategoryTitleHeight, typeof(Image));
+            SortTheme.TagCategoryTitleHeight, Il2CppType.Of<Image>());
         headerRect.GetComponent<Image>().color = SortTheme.TagCategoryHeaderBg;
 
-        GameObject filterObject = new GameObject("FilterIcon", typeof(RectTransform), typeof(Image));
+        GameObject filterObject = new GameObject("FilterIcon", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>());
         filterObject.transform.SetParent(headerRect, false);
         RectTransform filterRect = filterObject.GetComponent<RectTransform>();
         filterRect.anchorMin = new Vector2(0f, 0.5f);
@@ -397,8 +411,8 @@ public sealed class TagCategoryPanelController : MonoBehaviour
                 -SortTheme.TagCategoryTogglePadding - SortTheme.TagCategoryToggleWidth -
                 SortTheme.TagCategoryHeaderIconSpacing, 0f);
 
-        GameObject toggleObject = new GameObject("ToggleAll", typeof(RectTransform), typeof(TagToggleBackground),
-            typeof(TagToggleButtonVisual), typeof(Button));
+        GameObject toggleObject = new GameObject("ToggleAll", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(),
+            Il2CppType.Of<TagToggleButtonVisual>(), Il2CppType.Of<Button>());
         toggleObject.transform.SetParent(headerRect, false);
         RectTransform toggleRect = toggleObject.GetComponent<RectTransform>();
         toggleRect.anchorMin = new Vector2(1f, 0.5f);
@@ -406,7 +420,8 @@ public sealed class TagCategoryPanelController : MonoBehaviour
         toggleRect.pivot = new Vector2(1f, 0.5f);
         toggleRect.anchoredPosition = new Vector2(-SortTheme.TagCategoryTogglePadding, 0f);
         toggleRect.sizeDelta = new Vector2(SortTheme.TagCategoryToggleWidth, SortTheme.TagCategoryTitleHeight);
-        TagToggleBackground toggleBackground = toggleObject.GetComponent<TagToggleBackground>();
+        Image toggleBackground = toggleObject.GetComponent<Image>();
+        toggleBackground.sprite = TagHeaderSprites.ToggleBackground();
         toggleBackground.color = Color.white;
         Button toggleButton = toggleObject.GetComponent<Button>();
         toggleButton.targetGraphic = toggleBackground;
@@ -421,7 +436,7 @@ public sealed class TagCategoryPanelController : MonoBehaviour
             tooltip.Show();
         });
 
-        GameObject toggleIconObject = new GameObject("GridIcon", typeof(RectTransform), typeof(Image));
+        GameObject toggleIconObject = new GameObject("GridIcon", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>());
         toggleIconObject.transform.SetParent(toggleRect, false);
         RectTransform toggleIconRect = toggleIconObject.GetComponent<RectTransform>();
         toggleIconRect.anchorMin = new Vector2(0.5f, 0.5f);
@@ -440,12 +455,12 @@ public sealed class TagCategoryPanelController : MonoBehaviour
     private void MakeCategoryViewport(RectTransform parent, TMP_FontAsset font,
         float top, float gridHeight, float gridSpacing, float cellHeight, float canvasScale)
     {
-        RectTransform viewport = MakeTopRect(parent, "CategoryViewport", top, gridHeight, typeof(Image), typeof(RectMask2D));
+        RectTransform viewport = MakeTopRect(parent, "CategoryViewport", top, gridHeight, Il2CppType.Of<Image>(), Il2CppType.Of<RectMask2D>());
         Image viewportImage = viewport.GetComponent<Image>();
         viewportImage.color = SortTheme.Transparent;
         viewportImage.raycastTarget = true;
 
-        GameObject contentObject = new GameObject("Categories", typeof(RectTransform), typeof(RemainderGridLayoutGroup));
+        GameObject contentObject = new GameObject("Categories", Il2CppType.Of<RectTransform>(), Il2CppType.Of<RemainderGridLayoutGroup>());
         contentObject.transform.SetParent(viewport, false);
         RectTransform content = contentObject.GetComponent<RectTransform>();
         content.anchorMin = new Vector2(0f, 1f);
@@ -490,9 +505,9 @@ public sealed class TagCategoryPanelController : MonoBehaviour
     }
 
     private static RectTransform MakeTopRect(RectTransform parent, string name, float top, float height,
-        params Type[] components)
+        params Il2CppSystem.Type[] components)
     {
-        GameObject child = new GameObject(name, typeof(RectTransform));
+        GameObject child = new GameObject(name, Il2CppType.Of<RectTransform>());
 
         for (int i = 0; i < components.Length; i++) child.AddComponent(components[i]);
 
@@ -510,7 +525,7 @@ public sealed class TagCategoryPanelController : MonoBehaviour
     private static TextMeshProUGUI MakeText(RectTransform parent, string value, TMP_FontAsset font, float fontSize,
         Color color)
     {
-        GameObject textObject = new GameObject("Label", typeof(RectTransform));
+        GameObject textObject = new GameObject("Label", Il2CppType.Of<RectTransform>());
         textObject.transform.SetParent(parent, false);
         RectTransform rect = textObject.GetComponent<RectTransform>();
         rect.anchorMin = Vector2.zero;
@@ -640,7 +655,7 @@ public sealed class TagCategoryPanelController : MonoBehaviour
     }
 }
 
-public sealed class TagCategoryButton : MonoBehaviour
+public sealed class TagCategoryButton(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     private Image _background;
     private Button _dropdownControl;
@@ -649,12 +664,12 @@ public sealed class TagCategoryButton : MonoBehaviour
     private Action<string> _onClick;
 
     public string Category { get; private set; }
-    public RectTransform DropdownAnchor => _dropdownControl != null ? _dropdownControl.transform as RectTransform : null;
+    public RectTransform DropdownAnchor => _dropdownControl != null ? _dropdownControl.GetComponent<RectTransform>() : null;
 
     public static TagCategoryButton Create(Transform parent, string category, string label, TMP_FontAsset font,
         Action<string> onClick)
     {
-        GameObject buttonObject = new GameObject("Category_" + category, typeof(RectTransform), typeof(Image), typeof(Button));
+        GameObject buttonObject = new GameObject("Category_" + category, Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<Button>());
         buttonObject.transform.SetParent(parent, false);
         TagCategoryButton result = buttonObject.AddComponent<TagCategoryButton>();
         result.Category = category;
@@ -685,7 +700,7 @@ public sealed class TagCategoryButton : MonoBehaviour
         float width = pixelGrid.Snap(SortTheme.TagCategorySubmenuWidth);
         _label.rectTransform.offsetMax = new Vector2(-SortTheme.TagCategoryTextPadding - width, 0f);
 
-        GameObject buttonObject = new GameObject("Subcategories", typeof(RectTransform), typeof(Image), typeof(Button));
+        GameObject buttonObject = new GameObject("Subcategories", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<Button>());
         buttonObject.transform.SetParent(transform, false);
         RectTransform rect = buttonObject.GetComponent<RectTransform>();
         rect.anchorMin = new Vector2(1f, 0f);
@@ -730,7 +745,7 @@ public sealed class TagCategoryButton : MonoBehaviour
 
     private static TextMeshProUGUI MakeLabel(RectTransform parent, string value, TMP_FontAsset font)
     {
-        GameObject labelObject = new GameObject("Label", typeof(RectTransform));
+        GameObject labelObject = new GameObject("Label", Il2CppType.Of<RectTransform>());
         labelObject.transform.SetParent(parent, false);
         RectTransform rect = labelObject.GetComponent<RectTransform>();
         rect.anchorMin = Vector2.zero;

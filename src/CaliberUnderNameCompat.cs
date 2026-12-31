@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using BepInEx.Bootstrap;
+using BepInEx.Unity.IL2CPP;
 using BepInEx.Configuration;
 
 namespace AdvancedStashSorting;
@@ -20,8 +20,8 @@ internal static class CaliberUnderNameCompat
 
         try
         {
-            if (Chainloader.PluginInfos.TryGetValue(PluginGuid, out var plugin) && plugin.Instance != null)
-                foreach (KeyValuePair<ConfigDefinition, ConfigEntryBase> entry in plugin.Instance.Config)
+            if (IL2CPPChainloader.Instance.Plugins.TryGetValue(PluginGuid, out var plugin) && plugin.Instance is BasePlugin instance)
+                foreach (KeyValuePair<ConfigDefinition, ConfigEntryBase> entry in instance.Config)
                     if (entry.Key.Section == NamesSection && entry.Value is ConfigEntry<string> value &&
                         !string.IsNullOrWhiteSpace(value.Value))
                         names[entry.Key.Key] = value.Value;
