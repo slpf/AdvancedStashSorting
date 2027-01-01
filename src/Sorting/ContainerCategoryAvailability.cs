@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Comfort.Common;
 using EFT;
@@ -78,7 +77,7 @@ public static class ContainerCategoryAvailability
 
         foreach (MongoID node in nodes)
         {
-            if (string.Equals(node.ToString(), probe.TemplateId, StringComparison.Ordinal)) return true;
+            if (node == probe.TemplateId || probe.Template.IsChildOf(node)) return true;
 
             if (JsonTypes.TypeTable.TryGetValue(node.ToString(), out var allowedType) &&
                 allowedType.IsAssignableFrom(probe.ItemType)) return true;
@@ -121,7 +120,7 @@ public static class ContainerCategoryAvailability
 
             if (!CategoryCatalog.DefaultOrder.Contains(category)) continue;
 
-            CategoryProbe probe = new(entry.Key.ToString(), itemType);
+            CategoryProbe probe = new(entry.Key, entry.Value, itemType);
             AddProbe(categoryProbes, category, probe);
 
             string fallback = entry.Value switch
@@ -149,9 +148,10 @@ public static class ContainerCategoryAvailability
         probes.Add(probe);
     }
 
-    private sealed class CategoryProbe(string templateId, Type itemType)
+    private sealed class CategoryProbe(MongoID templateId, ItemTemplate template, Type itemType)
     {
-        public string TemplateId { get; } = templateId;
+        public MongoID TemplateId { get; } = templateId;
+        public ItemTemplate Template { get; } = template;
         public Type ItemType { get; } = itemType;
     }
 }
